@@ -1,309 +1,60 @@
-﻿
-using System;
+﻿using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
-using System.Globalization;
+using System.Text;
+using System.Web.UI;
 
 namespace QuanLySanBong
 {
-    public partial class ThongKe : System.Web.UI.Page
+    public partial class ThongKe : Page
     {
+        protected string LabelsJson { get; private set; } = "[]";
+        protected string ValuesJson { get; private set; } = "[]";
+
         protected void Page_Load(object sender, EventArgs e)
         {
-            if (Session["MaTK"] == null)
-            {
-                Response.Redirect("~/DangNhap.aspx");
-                return;
-            }
-
             if (!IsPostBack)
             {
-                DateTime homNay = DateTime.Today;
-                DateTime dauThang = new DateTime(
-                    homNay.Year, homNay.Month, 1);
-
-                txtTuNgay.Text = dauThang.ToString("yyyy-MM-dd");
-                txtDenNgay.Text = homNay.ToString("yyyy-MM-dd");
-
-                LoadThongKe();
+                TaiDuLieuBieuDo();
             }
         }
 
-        // KIỂM TRA VÀ LẤY KHOẢNG THỜI GIAN
-        private bool LayKhoangThoiGian(
-            out DateTime tuNgay, out DateTime denNgay)
+        private void TaiDuLieuBieuDo()
         {
-            tuNgay = DateTime.MinValue;
-            denNgay = DateTime.MinValue;
+            List<string> labels = new List<string>();
+            List<int> values = new List<int>();
 
-            if (!DateTime.TryParseExact(
-                txtTuNgay.Text,
-                "yyyy-MM-dd",
-                CultureInfo.InvariantCulture,
-                DateTimeStyles.None,
-                out tuNgay))
+            using (SqlConnection conn = ketnoi.GetConnection())
+            using (SqlCommand cmd = new SqlCommand("dbo.usp_THONGKE_TongQuan", conn))
             {
-                HienThongBao("Vui lòng chọn ngày bắt đầu hợp lệ.", "warning");
-                return false;
-            }
-
-            if (!DateTime.TryParseExact(
-                txtDenNgay.Text,
-                "yyyy-MM-dd",
-                CultureInfo.InvariantCulture,
-                DateTimeStyles.None,
-                out denNgay))
-            {
-                HienThongBao("Vui lòng chọn ngày kết thúc hợp lệ.", "warning");
-                return false;
-            }
-
-            if (tuNgay > denNgay)
-            {
-                HienThongBao(
-                    "Ngày bắt đầu không được lớn hơn ngày kết thúc.",
-                    "warning");
-                return false;
-            }
-
-            return true;
-        }
-
-        // TẢI TOÀN BỘ THỐNG KÊ
-        private void LoadThongKe()
-        {
-            DateTime tuNgay;
-            DateTime denNgay;
-
-            if (!LayKhoangThoiGian(out tuNgay, out denNgay))
-                return;
-
-            pnlThongBao.Visible = false;
-
-            try
-            {
-                LoadTongSoSan();
-                LoadTongKhachHang();
-                LoadTongDatSan(tuNgay, denNgay);
-                LoadDoanhThu(tuNgay, denNgay);
-                LoadDoanhThuTheoNgay(tuNgay, denNgay);
-                LoadTrangThaiDatSan(tuNgay, denNgay);
-            }
-            catch (Exception ex)
-            {
-                HienThongBao(
-                    "Không thể tải thống kê: " + ex.Message,
-                    "danger");
-            }
-        }
-
-        // 1. TỔNG SỐ SÂN BÓNG
-        private void LoadTongSoSan()
-        {
-            string sql = @"
-                SELECT COUNT(*)
-                FROM SANBONG";
-
-            object ketQua = ketnoi.LayMotGiaTri(sql, null);
-
-            lblTongSan.Text = Convert.ToInt32(ketQua).ToString("N0");
-        }
-
-        // 2. TỔNG SỐ KHÁCH HÀNG
-        private void LoadTongKhachHang()
-        {
-            string sql = @"
-                SELECT COUNT(*)
-                FROM KHACHHANG";
-
-            object ketQua = ketnoi.LayMotGiaTri(sql, null);
-
-            lblTongKhachHang.Text =
-                Convert.ToInt32(ketQua).ToString("N0");
-        }
-
-        // 3. SỐ LƯỢT ĐẶT SÂN TRONG KHOẢNG THỜI GIAN
-        private void LoadTongDatSan(DateTime tuNgay, DateTime denNgay)
-        {
-            string sql = @"
-                SELECT COUNT(*)
-                FROM DATSAN
-                WHERE NgayDat >= @TuNgay
-                  AND NgayDat < @DenNgay";
-
-            SqlParameter[] parameters =
-            {
-                new SqlParameter("@TuNgay", SqlDbType.DateTime)
+                cmd.CommandType = CommandType.StoredProcedure;
+                conn.Open();
+                using (SqlDataReader rd = cmd.ExecuteReader())
                 {
-                    Value = tuNgay.Date
-                },
-                new SqlParameter("@DenNgay", SqlDbType.DateTime)
-                {
-                    Value = denNgay.Date.AddDays(1)
+                    while (rd.Read())
+                    {
+                        labels.Add(rd["TenSan"].ToString());
+                        values.Add(Convert.ToInt32(rd["SoLuotDat"]));
+                    }
                 }
-            };
+            }
 
-            object ketQua = ketnoi.LayMotGiaTri(sql, parameters);
-
-            lblTongDatSan.Text =
-                Convert.ToInt32(ketQua).ToString("N0");
+            LabelsJson = ToJsonStrings(labels);
+            ValuesJson = "[" + string.Join(",", values) + "]";
         }
 
-        // 4. TỔNG DOANH THU TRONG KHOẢNG THỜI GIAN
-        // Chỉ tính các giao dịch thanh toán thành công.
-        private void LoadDoanhThu(DateTime tuNgay, DateTime denNgay)
+        private static string ToJsonStrings(List<string> items)
         {
-            string sql = @"
-                SELECT ISNULL(SUM(SoTien), 0)
-                FROM THANHTOAN
-                WHERE TrangThai = N'ThanhCong'
-                  AND NgayThanhToan >= @TuNgay
-                  AND NgayThanhToan < @DenNgay";
-
-            SqlParameter[] parameters =
+            StringBuilder sb = new StringBuilder("[");
+            for (int i = 0; i < items.Count; i++)
             {
-                new SqlParameter("@TuNgay", SqlDbType.DateTime)
-                {
-                    Value = tuNgay.Date
-                },
-                new SqlParameter("@DenNgay", SqlDbType.DateTime)
-                {
-                    Value = denNgay.Date.AddDays(1)
-                }
-            };
-
-            object ketQua = ketnoi.LayMotGiaTri(sql, parameters);
-
-            decimal doanhThu = Convert.ToDecimal(ketQua);
-
-            lblDoanhThu.Text =
-                doanhThu.ToString("N0") + " VNĐ";
-        }
-
-        // 5. THỐNG KÊ DOANH THU TỪNG NGÀY
-        private void LoadDoanhThuTheoNgay(
-            DateTime tuNgay, DateTime denNgay)
-        {
-            string sql = @"
-                SELECT
-                    CAST(NgayThanhToan AS DATE) AS Ngay,
-                    COUNT(*) AS SoGiaoDich,
-                    SUM(SoTien) AS DoanhThu
-                FROM THANHTOAN
-                WHERE TrangThai = N'ThanhCong'
-                  AND NgayThanhToan >= @TuNgay
-                  AND NgayThanhToan < @DenNgay
-                GROUP BY CAST(NgayThanhToan AS DATE)
-                ORDER BY CAST(NgayThanhToan AS DATE) DESC";
-
-            SqlParameter[] parameters =
-            {
-                new SqlParameter("@TuNgay", SqlDbType.DateTime)
-                {
-                    Value = tuNgay.Date
-                },
-                new SqlParameter("@DenNgay", SqlDbType.DateTime)
-                {
-                    Value = denNgay.Date.AddDays(1)
-                }
-            };
-
-            DataTable dt = ketnoi.LayDuLieu(sql, parameters);
-
-            gvDoanhThu.DataSource = dt;
-            gvDoanhThu.DataBind();
-        }
-
-        // 6. THỐNG KÊ TRẠNG THÁI ĐẶT SÂN
-        private void LoadTrangThaiDatSan(
-            DateTime tuNgay, DateTime denNgay)
-        {
-            string sql = @"
-                SELECT
-                    CASE TrangThai
-                        WHEN 'ChoXacNhan' THEN N'Chờ xác nhận'
-                        WHEN 'DaXacNhan' THEN N'Đã xác nhận'
-                        WHEN 'DangSuDung' THEN N'Đang sử dụng'
-                        WHEN 'HoanThanh' THEN N'Hoàn thành'
-                        WHEN 'DaHuy' THEN N'Đã hủy'
-                        ELSE TrangThai
-                    END AS TrangThai,
-                    COUNT(*) AS SoLuong
-                FROM DATSAN
-                WHERE NgayDat >= @TuNgay
-                  AND NgayDat < @DenNgay
-                GROUP BY TrangThai
-                ORDER BY TrangThai";
-
-            SqlParameter[] parameters =
-            {
-                new SqlParameter("@TuNgay", SqlDbType.DateTime)
-                {
-                    Value = tuNgay.Date
-                },
-                new SqlParameter("@DenNgay", SqlDbType.DateTime)
-                {
-                    Value = denNgay.Date.AddDays(1)
-                }
-            };
-
-            DataTable dt = ketnoi.LayDuLieu(sql, parameters);
-
-            gvTrangThaiDatSan.DataSource = dt;
-            gvTrangThaiDatSan.DataBind();
-        }
-
-        // NÚT THỐNG KÊ
-        protected void btnThongKe_Click(object sender, EventArgs e)
-        {
-            LoadThongKe();
-        }
-
-        // THỐNG KÊ HÔM NAY
-        protected void btnHomNay_Click(object sender, EventArgs e)
-        {
-            DateTime homNay = DateTime.Today;
-
-            txtTuNgay.Text = homNay.ToString("yyyy-MM-dd");
-            txtDenNgay.Text = homNay.ToString("yyyy-MM-dd");
-
-            LoadThongKe();
-        }
-
-        // THỐNG KÊ THÁNG NÀY
-        protected void btnThangNay_Click(object sender, EventArgs e)
-        {
-            DateTime homNay = DateTime.Today;
-
-            DateTime dauThang = new DateTime(
-                homNay.Year, homNay.Month, 1);
-
-            txtTuNgay.Text = dauThang.ToString("yyyy-MM-dd");
-            txtDenNgay.Text = homNay.ToString("yyyy-MM-dd");
-
-            LoadThongKe();
-        }
-
-        // LÀM MỚI
-        protected void btnLamMoi_Click(object sender, EventArgs e)
-        {
-            DateTime homNay = DateTime.Today;
-
-            DateTime dauThang = new DateTime(
-                homNay.Year, homNay.Month, 1);
-
-            txtTuNgay.Text = dauThang.ToString("yyyy-MM-dd");
-            txtDenNgay.Text = homNay.ToString("yyyy-MM-dd");
-
-            LoadThongKe();
-        }
-
-        // HIỂN THỊ THÔNG BÁO
-        private void HienThongBao(string noiDung, string loai)
-        {
-            pnlThongBao.CssClass = "alert alert-" + loai;
-            lblThongBao.Text = noiDung;
-            pnlThongBao.Visible = true;
+                if (i > 0) sb.Append(",");
+                string escaped = items[i].Replace("\\", "\\\\").Replace("\"", "\\\"");
+                sb.Append("\"").Append(escaped).Append("\"");
+            }
+            sb.Append("]");
+            return sb.ToString();
         }
     }
 }

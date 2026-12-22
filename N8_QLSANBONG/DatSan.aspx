@@ -1,230 +1,69 @@
-﻿
-<%@ Page Title="Quản lý đặt sân" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="DatSan.aspx.cs" Inherits="QuanLySanBong.DatSan" %>
+﻿<%@ Page Title="Đặt sân" Language="C#" MasterPageFile="~/Site.Master" AutoEventWireup="true" CodeBehind="DatSan.aspx.cs" Inherits="QuanLySanBong.DatSan" %>
 
-<asp:Content ID="Content1" ContentPlaceHolderID="HeadContent" runat="server">
-</asp:Content>
+<asp:Content ID="TitleC" ContentPlaceHolderID="TitleContent" runat="server">Đặt sân bóng</asp:Content>
 
-<asp:Content ID="Content2" ContentPlaceHolderID="MainContent" runat="server">
-
-    <div class="container-fluid">
-
-        <!-- TIÊU ĐỀ -->
-        <div class="mb-4">
-            <h3 class="fw-bold text-primary">
-                <i class="fa-solid fa-calendar-check me-2"></i>
-                QUẢN LÝ ĐẶT SÂN
-            </h3>
-            <p class="text-secondary mb-0">
-                Quản lý lịch đặt sân và thông tin thuê sân bóng.
-            </p>
+<asp:Content ID="MainC" ContentPlaceHolderID="MainContent" runat="server">
+    <div class="dash-header d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+        <div>
+            <h1 class="h5 fw-bold mb-0 text-primary">ĐẶT SÂN BÓNG</h1>
+            <div class="small text-secondary">Chọn mặt sân trực quan trước khi tạo phiếu đặt.</div>
         </div>
-
-        <!-- THÔNG BÁO -->
-        <asp:Panel ID="pnlThongBao" runat="server"
-            Visible="false" CssClass="alert" role="alert">
-            <asp:Label ID="lblThongBao" runat="server" />
-        </asp:Panel>
-
-        <!-- FORM ĐẶT SÂN -->
-        <div class="card border-0 shadow-sm mb-4">
-
-            <div class="card-header bg-white py-3">
-                <h5 class="fw-bold mb-0">
-                    <asp:Label ID="lblTieuDeForm" runat="server"
-                        Text="THÊM PHIẾU ĐẶT SÂN" />
-                </h5>
-            </div>
-
-            <div class="card-body">
-
-                <asp:HiddenField ID="hfMaDatSan" runat="server" />
-
-                <div class="row g-3">
-
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold">Khách hàng</label>
-                        <asp:DropDownList ID="ddlKhachHang" runat="server"
-                            CssClass="form-select">
-                        </asp:DropDownList>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold">Sân bóng</label>
-                        <asp:DropDownList ID="ddlSanBong" runat="server"
-                            CssClass="form-select">
-                        </asp:DropDownList>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold">Ngày thuê</label>
-                        <asp:TextBox ID="txtNgayThue" runat="server"
-                            CssClass="form-control"
-                            TextMode="Date">
-                        </asp:TextBox>
-                    </div>
-
-                    <div class="col-md-3">
-                        <label class="form-label fw-semibold">Giờ bắt đầu</label>
-                        <asp:TextBox ID="txtGioBatDau" runat="server"
-                            CssClass="form-control"
-                            TextMode="Time">
-                        </asp:TextBox>
-                    </div>
-
-                    <div class="col-md-3">
-                        <label class="form-label fw-semibold">Giờ kết thúc</label>
-                        <asp:TextBox ID="txtGioKetThuc" runat="server"
-                            CssClass="form-control"
-                            TextMode="Time">
-                        </asp:TextBox>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold">Tiền cọc (VNĐ)</label>
-                        <asp:TextBox ID="txtTienCoc" runat="server"
-                            CssClass="form-control"
-                            TextMode="Number"
-                            placeholder="Nhập tiền cọc">
-                        </asp:TextBox>
-                    </div>
-
-                    <div class="col-md-6">
-                        <label class="form-label fw-semibold">Trạng thái</label>
-                        <asp:DropDownList ID="ddlTrangThai" runat="server"
-                            CssClass="form-select">
-                            <asp:ListItem Value="ChoXacNhan">Chờ xác nhận</asp:ListItem>
-                            <asp:ListItem Value="DaXacNhan">Đã xác nhận</asp:ListItem>
-                            <asp:ListItem Value="DangSuDung">Đang sử dụng</asp:ListItem>
-                            <asp:ListItem Value="HoanThanh">Hoàn thành</asp:ListItem>
-                            <asp:ListItem Value="DaHuy">Đã hủy</asp:ListItem>
-                        </asp:DropDownList>
-                    </div>
-
-                </div>
-
-                <div class="mt-4">
-                    <asp:Button ID="btnLuu" runat="server"
-                        Text="Lưu phiếu đặt sân"
-                        CssClass="btn btn-primary me-2"
-                        OnClick="btnLuu_Click" />
-
-                    <asp:Button ID="btnLamMoi" runat="server"
-                        Text="Làm mới"
-                        CssClass="btn btn-secondary"
-                        OnClick="btnLamMoi_Click"
-                        CausesValidation="false" />
-                </div>
-
-            </div>
-        </div>
-
-        <!-- TÌM KIẾM -->
-        <div class="card border-0 shadow-sm mb-4">
-            <div class="card-body">
-                <div class="row g-3 align-items-end">
-
-                    <div class="col-md-9">
-                        <label class="form-label fw-semibold">
-                            Tìm kiếm phiếu đặt sân
-                        </label>
-                        <asp:TextBox ID="txtTimKiem" runat="server"
-                            CssClass="form-control"
-                            placeholder="Nhập tên khách hàng hoặc tên sân">
-                        </asp:TextBox>
-                    </div>
-
-                    <div class="col-md-3">
-                        <asp:Button ID="btnTimKiem" runat="server"
-                            Text="Tìm kiếm"
-                            CssClass="btn btn-success w-100"
-                            OnClick="btnTimKiem_Click" />
-                    </div>
-
-                </div>
-            </div>
-        </div>
-
-        <!-- DANH SÁCH ĐẶT SÂN -->
-        <div class="card border-0 shadow-sm">
-            <div class="card-header bg-white py-3">
-                <h5 class="fw-bold mb-0">
-                    <i class="fa-solid fa-list me-2 text-primary"></i>
-                    DANH SÁCH PHIẾU ĐẶT SÂN
-                </h5>
-            </div>
-
-            <div class="card-body">
-                <div class="table-responsive">
-
-                    <asp:GridView ID="gvDatSan" runat="server"
-                        AutoGenerateColumns="False"
-                        DataKeyNames="MaDatSan"
-                        CssClass="table table-bordered table-hover table-striped align-middle"
-                        GridLines="None"
-                        EmptyDataText="Chưa có phiếu đặt sân nào."
-                        OnRowCommand="gvDatSan_RowCommand">
-
-                        <Columns>
-
-                            <asp:BoundField DataField="MaDatSan"
-                                HeaderText="Mã đặt sân" />
-
-                            <asp:BoundField DataField="HoTen"
-                                HeaderText="Khách hàng" />
-
-                            <asp:BoundField DataField="SoDienThoai"
-                                HeaderText="Số điện thoại" />
-
-                            <asp:BoundField DataField="TenSan"
-                                HeaderText="Sân bóng" />
-
-                            <asp:BoundField DataField="NgayThue"
-                                HeaderText="Ngày thuê"
-                                DataFormatString="{0:dd/MM/yyyy}" />
-
-                            <asp:BoundField DataField="GioBatDau"
-                                HeaderText="Giờ bắt đầu" />
-
-                            <asp:BoundField DataField="GioKetThuc"
-                                HeaderText="Giờ kết thúc" />
-
-                            <asp:BoundField DataField="TienCoc"
-                                HeaderText="Tiền cọc"
-                                DataFormatString="{0:N0} VNĐ" />
-
-                            <asp:TemplateField HeaderText="Trạng thái">
-                                <ItemTemplate>
-                                    <asp:Label ID="lblTrangThai" runat="server"
-                                        Text='<%# Eval("TrangThai").ToString() == "ChoXacNhan" ? "Chờ xác nhận" : Eval("TrangThai").ToString() == "DaXacNhan" ? "Đã xác nhận" : Eval("TrangThai").ToString() == "DangSuDung" ? "Đang sử dụng" : Eval("TrangThai").ToString() == "HoanThanh" ? "Hoàn thành" : "Đã hủy" %>'
-                                        CssClass='<%# Eval("TrangThai").ToString() == "ChoXacNhan" ? "badge bg-warning text-dark" : Eval("TrangThai").ToString() == "DaXacNhan" ? "badge bg-primary" : Eval("TrangThai").ToString() == "DangSuDung" ? "badge bg-info text-dark" : Eval("TrangThai").ToString() == "HoanThanh" ? "badge bg-success" : "badge bg-danger" %>' />
-                                </ItemTemplate>
-                            </asp:TemplateField>
-
-                            <asp:TemplateField HeaderText="Thao tác">
-                                <ItemTemplate>
-
-                                    <asp:LinkButton ID="btnSua" runat="server"
-                                        CommandName="SuaDatSan"
-                                        CommandArgument='<%# Eval("MaDatSan") %>'
-                                        CssClass="btn btn-warning btn-sm"
-                                        CausesValidation="false">
-                                        <i class="fa-solid fa-pen-to-square"></i>
-                                        Sửa
-                                    </asp:LinkButton>
-
-                                </ItemTemplate>
-                            </asp:TemplateField>
-
-                        </Columns>
-
-                        <HeaderStyle CssClass="table-primary text-center" />
-
-                    </asp:GridView>
-
-                </div>
-            </div>
-        </div>
-
+        <a href="SanBong.aspx" class="btn btn-outline-primary btn-sm rounded-3">
+            <i class="fa-solid fa-image me-1"></i> Quản lý ảnh sân
+        </a>
     </div>
 
+    <asp:Repeater ID="rptSanCard" runat="server">
+        <HeaderTemplate><div class="row g-3 mb-4"></HeaderTemplate>
+        <ItemTemplate>
+            <div class="col-md-3 col-sm-6">
+                <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100">
+                    <img src='<%# ResolveUrl(Eval("HinhAnh").ToString()) %>'
+                         alt='<%# Eval("TenSan") %>'
+                         onerror="this.onerror=null;this.src='<%= ResolveUrl("~/Images/SanBong/1.jpg") %>';"
+                         class="w-100"
+                         style="height:160px;object-fit:cover;border-bottom:1px solid #e2e8f0;" />
+                    <div class="p-3 d-flex flex-column justify-content-between flex-grow-1">
+                        <div>
+                            <div class="fw-bold text-dark"><%# Eval("TenSan") %></div>
+                            <div class="small text-secondary mt-1">Mã sân: #<%# Eval("MaSan") %> • Sẵn sàng nhận lịch</div>
+                        </div>
+                        <button type="button"
+                                class="btn btn-success btn-sm rounded-3 mt-3 w-100 fw-semibold"
+                                onclick="chonSan('<%= ddlSanChon.ClientID %>', '<%# Eval("MaSan") %>');">
+                            Chọn sân này
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </ItemTemplate>
+        <FooterTemplate></div></FooterTemplate>
+    </asp:Repeater>
+
+    <div class="surface-card">
+        <div class="fw-bold mb-3"><i class="fa-solid fa-calendar-plus text-success me-2"></i>THÔNG TIN PHIẾU ĐẶT</div>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Sân đã chọn</label>
+                <asp:DropDownList ID="ddlSanChon" runat="server" CssClass="form-select" DataTextField="TenSan" DataValueField="MaSan" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Tên khách hàng</label>
+                <asp:TextBox ID="txtKhachHang" runat="server" CssClass="form-control" placeholder="Nhập tên khách hàng" />
+            </div>
+            <div class="col-md-4 d-flex align-items-end">
+                <asp:Button ID="btnXacNhanDat" runat="server" Text="Xác nhận đặt sân" CssClass="btn btn-primary w-100 fw-semibold rounded-3" OnClick="btnXacNhanDat_Click" />
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function chonSan(ddlId, maSan) {
+            var ddl = document.getElementById(ddlId);
+            if (!ddl) return;
+            ddl.value = maSan;
+            ddl.dispatchEvent(new Event('change'));
+            ddl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    </script>
 </asp:Content>
